@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Simulador interactivo de área y perímetro con enfoque concreto-pictórico-abstracto (CPA) para educación básica.">
+<meta name="theme-color" content="#ff7a45">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%23ff7a45'/%3E%3Cpath d='M23 6v52M41 6v52M6 24h52M6 42h52' stroke='%23ffbf9a' stroke-width='2'/%3E%3C/svg%3E">
+<title>Geometría CPA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="assets/js/lucide.min.js" defer></script>
+<style>
+/* =========================================================
+   CAPA 2 · TOKENS VISUALES (paleta cálida y accesible)
+   ========================================================= */
+:root{
+  --bg:#fff8ef; --surface:#ffffff; --ink:#3b2f2a; --muted:#6f5f56; --line:#f0e2d3;
+  --primary:#d9480f; --primary-2:#ff7a45; --primary-soft:#ffe8dc;
+  --accent:#0f8a7e; --accent-soft:#d8f3ef;
+  --sun:#ffc145; --sun-soft:#fff3d1;
+  --berry:#c92a45; --berry-soft:#fde3e7;
+  --sky:#2f6fc0; --sky-soft:#e1edfb;
+  --grid:#efe3d6;
+  --shadow:0 4px 0 rgba(59,47,42,.07), 0 14px 30px rgba(59,47,42,.08);
+  --r:20px;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;
+  background-image:radial-gradient(circle at 10% 0%,#ffe9d6 0,transparent 40%),radial-gradient(circle at 100% 100%,#e3f6f2 0,transparent 35%);min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+svg.lucide{width:20px;height:20px;stroke-width:2.4;flex:none}
+.app{max-width:1212px;margin:0 auto;padding-block:16px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* Encabezado */
+.topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:48px;height:48px;border-radius:14px;background:var(--primary-2);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #c4501c}
+.logo svg.lucide{width:26px;height:26px}
+.brand h1{font-size:22px;margin:0;font-weight:900;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:14px;font-weight:700}
+.tabs{display:flex;gap:6px;background:var(--surface);padding:6px;border-radius:999px;box-shadow:var(--shadow)}
+.tab{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-weight:800;font-size:15px;color:var(--muted);transition:background .2s,color .2s,transform .15s}
+.tab:hover:not(:disabled){background:var(--primary-soft);color:var(--primary)}
+.tab.active{background:var(--primary);color:#fff}
+.tab:disabled{opacity:.55;cursor:not-allowed}
+.tab .lvl{font-size:12px;opacity:.85}
+.icon-btn{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-weight:800;font-size:14px}
+.icon-btn:hover{background:var(--sky-soft);color:var(--sky)}
+
+/* Franja de progreso */
+.progress-strip{display:grid;grid-template-columns:1fr auto auto;gap:12px;margin-bottom:14px}
+.prog-block,.meter{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 16px}
+.prog-label{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}
+.prog-label span:last-child{color:var(--muted)}
+.bar{height:14px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--primary-2),var(--sun));border-radius:999px;transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.dots{display:flex;gap:6px;margin-top:8px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line);transition:transform .3s,background .3s}
+.dot.done{background:var(--accent)}
+.dot.first{background:var(--sun);box-shadow:inset 0 0 0 3px var(--accent)}
+.dot.now{transform:scale(1.25);background:var(--primary-2)}
+.meter{display:flex;align-items:center;gap:10px;min-width:150px}
+.meter svg.lucide{width:30px;height:30px;color:var(--primary)}
+.meter strong{display:block;font-size:22px;font-weight:900;line-height:1}
+.meter span{font-size:12px;color:var(--muted);font-weight:700}
+
+/* Distribución principal */
+.layout{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow)}
+.side{display:flex;flex-direction:column;gap:14px}
+
+/* Personaje guía */
+.guide{display:flex;gap:10px;align-items:flex-end;padding:14px}
+.mascota{width:96px;height:96px;flex:none}
+.mascota .m-body{transform-origin:60px 100px;transition:transform .3s}
+.mascota.bounce .m-body{animation:bounce .6s ease}
+.mascota .pupil{transition:transform .3s}
+.mascota.pensando .pupil{transform:translate(2px,-4px)}
+.mascota.triste .pupil{transform:translate(0,3px)}
+@keyframes bounce{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-10px) scale(1.04,.96)}60%{transform:translateY(0) scale(.97,1.03)}100%{transform:none}}
+.bubble{position:relative;flex:1;background:var(--sun-soft);border:2px solid #ffe08a;border-radius:18px 18px 18px 4px;padding:12px 14px;font-weight:700;min-height:72px}
+.bubble::before{content:"";position:absolute;left:-10px;bottom:10px;border:8px solid transparent;border-right-color:#ffe08a}
+.bubble p{margin:0}
+.bubble .who{display:block;font-size:12px;color:var(--primary);font-weight:900;margin-bottom:2px}
+.bubble.talk{animation:talk .35s ease}
+.bubble.error{background:var(--berry-soft);border-color:#f6b3bf}
+.bubble.error::before{border-right-color:#f6b3bf}
+.bubble.ok{background:var(--accent-soft);border-color:#9fe0d6}
+.bubble.ok::before{border-right-color:#9fe0d6}
+@keyframes talk{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Tarjeta del reto */
+.task{padding:18px}
+.task-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px}
+.task-tag svg.lucide{width:16px;height:16px}
+.task-text{font-size:19px;font-weight:800;margin:12px 0 14px}
+.answer{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.answer input{width:120px;font:inherit;font-size:24px;font-weight:900;padding:8px 12px;border:3px solid var(--line);border-radius:14px;color:var(--ink);background:#fffdfa;outline:none;transition:border-color .2s}
+.answer input:focus{border-color:var(--primary-2)}
+.answer .unit{font-weight:900;font-size:20px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:14px;font-weight:900;font-size:16px;transition:transform .1s,box-shadow .1s,background .2s}
+.btn:active{transform:translateY(3px)}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 0 #9c330a}
+.btn-primary:active{box-shadow:0 1px 0 #9c330a}
+.btn-soft{background:var(--sun-soft);color:#7a4b00;box-shadow:0 4px 0 #ecd28a}
+.btn-soft:active{box-shadow:0 1px 0 #ecd28a}
+.btn-soft.nudge{animation:nudge 1s ease 2}
+@keyframes nudge{0%,100%{transform:none}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.btn-next{width:100%;margin-top:12px;background:var(--accent);color:#fff;box-shadow:0 4px 0 #0a5f57;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.btn-ghost{background:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.badge{font-size:12px;background:#fff;border-radius:999px;padding:1px 7px}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.hints{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.hints li{display:flex;gap:8px;background:#fffaf2;border:2px dashed #f3d9a6;border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px;animation:talk .35s ease}
+.hints li svg.lucide{color:#c98a00;width:18px;height:18px;margin-top:1px}
+
+/* Escenario */
+.stage{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage.enter{animation:stageIn .45s ease}
+@keyframes stageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.stage-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.live{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:2px solid var(--line);padding:6px 10px;border-radius:999px;font-weight:800;font-size:14px;transition:background .25s,border-color .25s}
+.chip svg.lucide{width:16px;height:16px}
+.chip.area{background:var(--sky-soft);border-color:#bcd5f3;color:#1d4f8f}
+.chip.per{background:var(--primary-soft);border-color:#ffc6aa;color:#9c330a}
+.chip.warn{background:var(--berry-soft);border-color:#f6b3bf;color:var(--berry)}
+.chip.flash{animation:flash .5s ease}
+@keyframes flash{50%{transform:scale(1.08)}}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tool{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-weight:800;font-size:14px;background:var(--bg);border:2px solid var(--line)}
+.tool:hover{border-color:var(--primary-2)}
+.tool.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.canvas-wrap{position:relative;width:100%;display:flex;justify-content:center}
+#board{display:block;border-radius:16px;touch-action:none;background:#fffdf9;box-shadow:inset 0 0 0 2px var(--line)}
+.stage.shake .canvas-wrap{animation:shake .45s ease}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.stage.success #board{animation:glow 1s ease}
+@keyframes glow{40%{box-shadow:inset 0 0 0 2px var(--line),0 0 0 8px rgba(15,138,126,.25)}}
+.tray{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:16px;padding:12px}
+.tray-title{font-weight:900;font-size:14px;color:var(--muted);width:100%;display:flex;align-items:center;gap:6px}
+.piece-btn{touch-action:none;user-select:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:14px;background:var(--surface);box-shadow:0 3px 0 rgba(59,47,42,.1);transition:transform .15s}
+.piece-btn:hover{transform:translateY(-2px)}
+.piece-btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.piece-btn small{font-size:12px;font-weight:800;color:var(--muted)}
+.mini{display:grid;gap:2px}
+.mini i{display:block;width:18px;height:18px;border-radius:4px}
+.legend{font-size:13px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
+
+/* Pieza fantasma durante el arrastre */
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;opacity:.85;filter:drop-shadow(0 10px 14px rgba(59,47,42,.25))}
+.ghost.on{display:grid}
+.ghost i{display:block;border-radius:6px;border:2px solid rgba(0,0,0,.12)}
+
+/* Modales */
+.modal{position:fixed;inset:0;background:rgba(59,47,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
+.modal.open{display:flex;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-box{background:var(--surface);border-radius:24px;max-width:520px;width:100%;padding:24px;text-align:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1);max-height:90vh;overflow:auto}
+.modal-box.wide{max-width:680px;text-align:left}
+.tabla-wrap{overflow-x:auto}
+.trophy{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;background:var(--sun-soft);display:grid;place-items:center;color:#c98a00}
+.trophy svg.lucide{width:44px;height:44px}
+.modal-box h2{margin:6px 0;font-size:24px;font-weight:900}
+.modal-box p{color:var(--muted);font-weight:700}
+.stars{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.stars svg.lucide{width:38px;height:38px;color:#e2d6c8}
+.stars .lit svg.lucide,.stars svg.lucide.lit{color:#f5a700;fill:#ffc145}
+.stars span{display:inline-flex;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.modal-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 16px}
+th,td{text-align:left;padding:8px;border-bottom:2px solid var(--line)}
+th{font-size:12px;color:var(--muted)}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.close{padding:6px;border-radius:10px}
+.close:hover{background:var(--line)}
+.err-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-weight:700;font-size:14px}
+.err-row b{color:var(--berry)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+@media (max-width: 900px){
+  .layout{grid-template-columns:1fr}
+  .progress-strip{grid-template-columns:1fr 1fr}
+  .prog-block{grid-column:1/-1}
+  .tabs{width:100%;justify-content:space-between}
+  .tab{flex:1;justify-content:center;padding:9px 6px}
+  .icon-btn span{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;font-weight:700">Este simulador necesita JavaScript activado.</p></noscript>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><i data-lucide="shapes"></i></div>
+      <div><h1>Geometría CPA</h1><p>Área y perímetro: de los bloques a la fórmula</p></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Niveles"></nav>
+    <button class="icon-btn" id="btnDocente" title="Panel docente"><i data-lucide="bar-chart-3"></i><span>Panel docente</span></button>
+  </header>
+
+  <section class="progress-strip">
+    <div class="prog-block">
+      <div class="prog-label"><span id="progTitulo">Reto 1 de 5</span><span id="progPct">0 %</span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="meter"><i data-lucide="target"></i><div><strong id="aciertos">0/0</strong><span>aciertos al primer intento</span></div></div>
+    <div class="meter"><i data-lucide="star"></i><div><strong id="estrellasTot">0/9</strong><span>estrellas ganadas</span></div></div>
+  </section>
+
+  <main class="layout">
+    <aside class="side">
+      <div class="guide card">
+        <svg class="mascota" id="mascota" viewBox="0 0 120 120" aria-hidden="true">
+          <ellipse cx="60" cy="112" rx="30" ry="5" fill="rgba(59,47,42,.12)"/>
+          <g class="m-body">
+            <path d="M60 22V12" stroke="#3b2f2a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="60" cy="10" r="6" fill="#ffc145" stroke="#3b2f2a" stroke-width="2"/>
+            <rect x="22" y="22" width="76" height="78" rx="18" fill="#ff9f6b"/>
+            <path d="M47.3 22v78M72.7 22v78M22 48h76M22 74h76" stroke="#ffbf9a" stroke-width="2"/>
+            <rect x="22" y="22" width="76" height="78" rx="18" fill="none" stroke="#c4501c" stroke-width="3"/>
+            <circle cx="46" cy="55" r="10" fill="#fff"/><circle cx="74" cy="55" r="10" fill="#fff"/>
+            <circle class="pupil" cx="47" cy="56" r="5" fill="#3b2f2a"/><circle class="pupil" cx="75" cy="56" r="5" fill="#3b2f2a"/>
+            <circle cx="35" cy="73" r="5" fill="#ff6b81" opacity=".45"/><circle cx="85" cy="73" r="5" fill="#ff6b81" opacity=".45"/>
+            <path id="boca" d="M46 76 Q60 90 74 76" stroke="#3b2f2a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <div class="bubble" id="bubble" role="status" aria-live="polite"><span class="who">Cubi</span><p id="bubbleText">¡Hola! Soy Cubi y vamos a medir figuras juntos.</p></div>
+      </div>
+
+      <div class="card task" id="taskCard">
+        <div class="task-tag" id="taskTag"></div>
+        <p class="task-text" id="taskText"></p>
+        <div class="answer" id="answerBox">
+          <label for="respuesta" class="unit" style="font-size:15px">Respuesta:</label>
+          <input id="respuesta" type="number" inputmode="numeric" min="0" step="1" autocomplete="off">
+          <span class="unit" id="unidad">u²</span>
+        </div>
+        <div class="actions" id="actions">
+          <button class="btn btn-primary" id="btnCheck"><i data-lucide="check"></i>Comprobar</button>
+          <button class="btn btn-soft" id="btnHint"><i data-lucide="lightbulb"></i>Pista <span class="badge" id="hintCount">0/3</span></button>
+        </div>
+        <button class="btn btn-next hidden" id="btnNext">Siguiente reto <i data-lucide="arrow-right"></i></button>
+        <ol class="hints" id="hintList"></ol>
+      </div>
+    </aside>
+
+    <section class="stage card" id="stage">
+      <div class="stage-head">
+        <div class="live" id="live"></div>
+        <div class="tools" id="tools"></div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap"><canvas id="board" role="img" aria-label="Tablero de geometría"></canvas></div>
+      <div class="tray" id="tray"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-box" id="modalBox"></div></div>
+<div class="modal" id="docente" role="dialog" aria-modal="true" aria-labelledby="docTitle"><div class="modal-box wide" id="docenteBox"></div></div>
+<div class="ghost" id="ghost"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+"use strict";
+/* =========================================================================
+   CAPA 1 · MOTOR PEDAGÓGICO Y LÓGICA DE SIMULACIÓN
+   (sin dependencias del DOM: estado, validación, feedback y persistencia)
+   ========================================================================= */
+const COLS = 10, ROWS = 7, RETOS = 5;
+
+/* --- Utilidades: aleatoriedad reproducible por reto --- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rint = (r,a,b) => a + Math.floor(r()*(b-a+1));
+const pick = (r,arr) => arr[Math.floor(r()*arr.length)];
+
+/* --- Piezas manipulables (nivel concreto) --- */
+const PIEZAS = {
+  u:  {w:1,h:1,color:'#ff9f6b',borde:'#c4501c',nombre:'Cuadro 1×1'},
+  bh: {w:2,h:1,color:'#ffc145',borde:'#b78400',nombre:'Barra 2×1'},
+  bv: {w:1,h:2,color:'#4cc3b5',borde:'#0f8a7e',nombre:'Barra 1×2'},
+  c:  {w:2,h:2,color:'#7fb2ec',borde:'#2f6fc0',nombre:'Cuadrado 2×2'}
+};
+
+/* --- Persistencia (localStorage con tolerancia a fallos) --- */
+const Store = (() => {
+  const KEY = 'geometria-cpa.v1';
+  const nivelVacio = () => ({hechos:0, aciertos:0, intentos:0, estrellas:0});
+  const base = () => ({nivel:1, desbloqueado:1, semilla:Math.floor(Math.random()*1e6),
+    progreso:{1:nivelVacio(),2:nivelVacio(),3:nivelVacio()}, errores:{}});
+  let mem = null;
+  function load(){
+    mem = base();
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(raw){
+        const d = JSON.parse(raw);
+        if(d && typeof d === 'object'){
+          mem.nivel = [1,2,3].includes(d.nivel) ? d.nivel : 1;
+          mem.desbloqueado = [1,2,3].includes(d.desbloqueado) ? d.desbloqueado : 1;
+          if(Number.isFinite(d.semilla)) mem.semilla = d.semilla;
+          [1,2,3].forEach(n => { if(d.progreso && d.progreso[n]) mem.progreso[n] = Object.assign(nivelVacio(), d.progreso[n]); });
+          if(d.errores && typeof d.errores === 'object') mem.errores = d.errores;
+          if(mem.nivel > mem.desbloqueado) mem.nivel = mem.desbloqueado;
+        }
+      }
+    }catch(e){ /* almacenamiento no disponible: se trabaja en memoria */ }
+    return mem;
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(mem)); }catch(e){} }
+  function reset(){ mem = base(); save(); return mem; }
+  return {load, save, reset, nivelVacio, get data(){ return mem; }};
+})();
+
+/* --- Geometría discreta sobre la cuadrícula --- */
+const Geo = {
+  key:(x,y) => x + ',' + y,
+  parse:k => k.split(',').map(Number),
+  pieceCells(p){ const P = PIEZAS[p.tipo], out = []; for(let dy=0; dy<P.h; dy++) for(let dx=0; dx<P.w; dx++) out.push([p.x+dx, p.y+dy]); return out; },
+  analyzePieces(pieces){
+    const count = new Map();
+    pieces.forEach(p => Geo.pieceCells(p).forEach(([x,y]) => { const k = Geo.key(x,y); count.set(k, (count.get(k)||0) + 1); }));
+    const cells = new Set(count.keys());
+    const overlap = [...count].filter(([,c]) => c > 1).map(([k]) => k);
+    return {cells, overlap, piezas:pieces.length, area:cells.size, perimetro:Geo.perimeter(cells),
+      conexa:Geo.connected(cells), bbox:Geo.bbox(cells), rectangulo:Geo.isRectangle(cells)};
+  },
+  /* Bordes exteriores: 'h,x,y' = segmento horizontal de (x,y) a (x+1,y); 'v,x,y' = vertical de (x,y) a (x,y+1) */
+  boundaryEdges(cells){
+    const e = [];
+    cells.forEach(k => { const [x,y] = Geo.parse(k);
+      if(!cells.has(Geo.key(x,y-1))) e.push('h,'+x+','+y);
+      if(!cells.has(Geo.key(x,y+1))) e.push('h,'+x+','+(y+1));
+      if(!cells.has(Geo.key(x-1,y))) e.push('v,'+x+','+y);
+      if(!cells.has(Geo.key(x+1,y))) e.push('v,'+(x+1)+','+y);
+    });
+    return e;
+  },
+  perimeter(cells){ return Geo.boundaryEdges(cells).length; },
+  borderCells(cells){ let n = 0; cells.forEach(k => { const [x,y] = Geo.parse(k);
+    if(!cells.has(Geo.key(x,y-1)) || !cells.has(Geo.key(x,y+1)) || !cells.has(Geo.key(x-1,y)) || !cells.has(Geo.key(x+1,y))) n++; }); return n; },
+  connected(cells){
+    if(cells.size === 0) return false;
+    const start = cells.values().next().value, seen = new Set([start]), q = [start];
+    while(q.length){ const [x,y] = Geo.parse(q.shift());
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy]) => { const k = Geo.key(x+dx,y+dy); if(cells.has(k) && !seen.has(k)){ seen.add(k); q.push(k); } }); }
+    return seen.size === cells.size;
+  },
+  bbox(cells){
+    if(cells.size === 0) return null;
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    cells.forEach(k => { const [x,y] = Geo.parse(k); x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); });
+    return {x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1};
+  },
+  isRectangle(cells){ const b = Geo.bbox(cells); return !!b && b.w*b.h === cells.size; },
+  /* Ajuste a cuadrícula: posición válida si la pieza cabe completa en el tablero */
+  fits(tipo,x,y){ const P = PIEZAS[tipo]; return x >= 0 && y >= 0 && x + P.w <= COLS && y + P.h <= ROWS; }
+};
+
+/* --- Banco de retos por nivel CPA --- */
+const Levels = (() => {
+  const META = {
+    1:{nombre:'Concreto', icono:'blocks', lema:'Construye con bloques'},
+    2:{nombre:'Pictórico', icono:'grid-3x3', lema:'Cuenta sobre el dibujo'},
+    3:{nombre:'Abstracto', icono:'sigma', lema:'Calcula con números'}
+  };
+  function centered(w,h){ return {x0:Math.floor((COLS-w)/2), y0:Math.floor((ROWS-h)/2)}; }
+  function shapeRect(w,h){ const {x0,y0} = centered(w,h), s = new Set();
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) s.add(Geo.key(x0+x,y0+y)); return s; }
+  function shapeL(r){
+    const w = rint(r,4,6), h = rint(r,3,5), cw = rint(r,1,w-2), ch = rint(r,1,h-2), esquina = rint(r,0,3);
+    const {x0,y0} = centered(w,h), s = new Set();
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const enX = esquina%2===0 ? x < cw : x >= w-cw;
+      const enY = esquina<2 ? y < ch : y >= h-ch;
+      if(!(enX && enY)) s.add(Geo.key(x0+x,y0+y));
+    }
+    return s;
+  }
+  function generate(n, idx, semilla){
+    const r = mulberry32(semilla*31 + n*1000 + idx*17 + 7);
+    if(n === 1){
+      if(idx === 0 || idx === 2){ const a = idx === 0 ? rint(r,4,6) : rint(r,7,10);
+        return {nivel:1, tipo:'area', area:a, texto:`Construye una figura de ${a} unidades cuadradas. Todas las piezas deben tocarse por un lado.`}; }
+      if(idx === 1 || idx === 3){ let w = idx === 1 ? rint(r,2,4) : rint(r,3,5), h = idx === 1 ? rint(r,2,3) : rint(r,3,4); if(w === h) w++;
+        return {nivel:1, tipo:'rect', w, h, area:w*h, texto:`Construye un rectángulo de ${w} cuadros de largo y ${h} cuadros de ancho.`}; }
+      const [a,p] = pick(r, [[6,10],[8,12],[4,8],[9,12]]);
+      return {nivel:1, tipo:'areaPer', area:a, per:p, texto:`Construye una figura con área de ${a} u² y perímetro de ${p} u.`};
+    }
+    if(n === 2){
+      const plan = [['rect','area'],['rect','per'],['L','area'],['L','per'],[r()<.5?'rect':'L', r()<.5?'area':'per']][idx];
+      let cells, intentos = 0;
+      do{ /* se descartan figuras cuya área y perímetro coinciden: impedirían diagnosticar la confusión */
+        if(plan[0] === 'rect'){ let w = rint(r,3,6), h = rint(r,2,4); if(w === h) w++; cells = shapeRect(w,h); }
+        else cells = shapeL(r);
+      } while(cells.size === Geo.perimeter(cells) && ++intentos < 50);
+      const area = cells.size, per = Geo.perimeter(cells), b = Geo.bbox(cells);
+      const pregunta = plan[1];
+      return {nivel:2, tipo:pregunta, forma:plan[0], cells, area, per, bboxArea:b.w*b.h, bordeCeldas:Geo.borderCells(cells),
+        respuesta: pregunta === 'area' ? area : per, unidad: pregunta === 'area' ? 'u²' : 'u',
+        texto: pregunta === 'area' ? '¿Cuál es el área de esta figura? Cada cuadro mide 1 u².' : '¿Cuál es el perímetro de esta figura? Cada lado de un cuadro mide 1 u.'};
+    }
+    const tipo = ['area','per','area','ladoArea','ladoPer'][idx];
+    let a, b, intentos = 0;
+    do{ a = rint(r,4,12); b = rint(r,2,9); if(b > a) [a,b] = [b,a]; }
+    while((a === b || a*b === 2*(a+b)) && ++intentos < 50);
+    const A = a*b, P = 2*(a+b);
+    const T = {
+      area:{texto:`Un huerto rectangular mide ${a} cm de largo y ${b} cm de ancho en el plano. ¿Cuál es su área?`, respuesta:A, unidad:'cm²'},
+      per:{texto:`Una cancha rectangular mide ${a} cm de largo y ${b} cm de ancho en el plano. ¿Cuál es su perímetro?`, respuesta:P, unidad:'cm'},
+      ladoArea:{texto:`Un rectángulo tiene un área de ${A} cm² y un largo de ${a} cm. ¿Cuánto mide su ancho?`, respuesta:b, unidad:'cm'},
+      ladoPer:{texto:`Un rectángulo tiene un perímetro de ${P} cm y un largo de ${a} cm. ¿Cuánto mide su ancho?`, respuesta:b, unidad:'cm'}
+    }[tipo];
+    return Object.assign({nivel:3, tipo, a, b, A, P}, T);
+  }
+  return {META, generate};
+})();
+
+/* --- Motor de feedback: diagnóstico de errores y pistas progresivas --- */
+const Feedback = (() => {
+  const ETIQUETAS = {
+    superposicion:'Superposición de bloques', desconectada:'Piezas sin unir', area_corta:'Área insuficiente', area_excede:'Área excedida',
+    no_rectangulo:'Figura no rectangular', dimensiones:'Dimensiones distintas', confusion_area_perimetro:'Confunde área con perímetro',
+    confusion_perimetro_area:'Confunde perímetro con área', perimetro_distinto:'Perímetro no logrado', area_bbox:'Cuenta cuadros fuera de la figura',
+    per_celdas:'Cuenta cuadros en vez de lados', per_dos_lados:'Suma solo dos lados', area_suma:'Suma en lugar de multiplicar',
+    resta_por_division:'Resta en lugar de dividir', multiplica_por_division:'Multiplica en lugar de dividir', semiperimetro:'Olvida restar el lado conocido',
+    lado_doble:'Olvida que hay dos anchos', conteo:'Error de conteo', general:'Otro error'
+  };
+  /* Diagnóstico: devuelve {ok, codigo, mensaje, animo} sin revelar la respuesta */
+  function evaluate(ch, input){
+    if(ch.nivel === 1){
+      const s = input;
+      if(s.piezas === 0) return {ok:false, codigo:'vacio', mensaje:'El tablero está vacío. Arrastra piezas desde la bandeja para empezar.', animo:'pensando'};
+      if(s.overlap.length) return {ok:false, codigo:'superposicion', mensaje:`Hay ${s.overlap.length === 1 ? 'un cuadro' : s.overlap.length + ' cuadros'} con bloques encimados (en rojo). Un mismo espacio no se cuenta dos veces: separa las piezas.`, animo:'triste'};
+      if(!s.conexa) return {ok:false, codigo:'desconectada', mensaje:'Tu figura está partida en trozos. Une las piezas para que se toquen por un lado completo, no solo por una esquina.', animo:'pensando'};
+      if(ch.tipo === 'areaPer'){
+        if(s.area === ch.per && s.area !== ch.area) return {ok:false, codigo:'confusion_area_perimetro', mensaje:`Usaste ${ch.per} cuadros: ese número es el perímetro pedido, no el área. El área cuenta cuadros; el perímetro cuenta lados del borde.`, animo:'pensando'};
+        if(s.area < ch.area) return {ok:false, codigo:'area_corta', mensaje:'Todavía faltan cuadros para llegar al área pedida. Revisa el contador de área.', animo:'animo'};
+        if(s.area > ch.area) return {ok:false, codigo:'area_excede', mensaje:'Tu figura cubre más cuadros de los pedidos. Quita alguna pieza.', animo:'animo'};
+        if(s.perimetro !== ch.per) return {ok:false, codigo:'perimetro_distinto', mensaje:`¡El área está perfecta! Pero el borde mide ${s.perimetro} u. Reacomoda los mismos cuadros: ${s.perimetro > ch.per ? 'una figura más compacta tiene menos borde' : 'una figura más alargada tiene más borde'}.`, animo:'animo'};
+        return {ok:true};
+      }
+      if(ch.tipo === 'rect' && s.area === 2*(ch.w+ch.h) && s.area !== ch.area) return {ok:false, codigo:'confusion_area_perimetro', mensaje:'Tu figura tiene tantos cuadros como lados tendría el borde del rectángulo. Recuerda: aquí debes rellenar el rectángulo completo.', animo:'pensando'};
+      if(s.area < ch.area) return {ok:false, codigo:'area_corta', mensaje:`Tu figura cubre ${s.area} u². ${ch.tipo === 'rect' ? 'Aún faltan cuadros para completar el rectángulo.' : 'Aún faltan cuadros.'}`, animo:'animo'};
+      if(s.area > ch.area) return {ok:false, codigo:'area_excede', mensaje:`Tu figura cubre ${s.area} u²: tiene cuadros de más.`, animo:'animo'};
+      if(ch.tipo === 'rect'){
+        if(!s.rectangulo) return {ok:false, codigo:'no_rectangulo', mensaje:'Tienes la cantidad justa de cuadros, pero la figura no es un rectángulo: debe tener cuatro esquinas rectas y filas del mismo tamaño.', animo:'pensando'};
+        const b = s.bbox, okDims = (b.w === ch.w && b.h === ch.h) || (b.w === ch.h && b.h === ch.w);
+        if(!okDims) return {ok:false, codigo:'dimensiones', mensaje:`Armaste un rectángulo de ${b.w} × ${b.h}. Tiene el área correcta, pero no las medidas pedidas. Cuenta los cuadros del largo.`, animo:'pensando'};
+      }
+      return {ok:true};
+    }
+    const v = Number(input);
+    if(input === '' || input === null || !Number.isFinite(v)) return {ok:false, codigo:'vacio', mensaje:'Escribe un número en la casilla de respuesta.', animo:'pensando'};
+    if(v === ch.respuesta) return {ok:true};
+    if(ch.nivel === 2){
+      if(ch.tipo === 'area' && v === ch.per) return {ok:false, codigo:'confusion_area_perimetro', mensaje:'Ese número es la medida del borde (perímetro). El área cuenta los cuadros que hay dentro de la figura.', animo:'pensando'};
+      if(ch.tipo === 'per' && v === ch.area) return {ok:false, codigo:'confusion_perimetro_area', mensaje:'Contaste los cuadros de adentro: eso es el área. El perímetro cuenta los lados del contorno.', animo:'pensando'};
+      if(ch.tipo === 'area' && ch.forma === 'L' && v === ch.bboxArea) return {ok:false, codigo:'area_bbox', mensaje:'Contaste como si la figura fuera un rectángulo completo. Fíjate en la esquina recortada: esos cuadros no son parte de la figura.', animo:'pensando'};
+      if(ch.tipo === 'per' && v === ch.bordeCeldas) return {ok:false, codigo:'per_celdas', mensaje:'Parece que contaste los cuadros del borde. En las esquinas un cuadro aporta dos lados: cuenta lados, no cuadros.', animo:'pensando'};
+      if(Math.abs(v - ch.respuesta) <= 2) return {ok:false, codigo:'conteo', mensaje:'¡Muy cerca! Revisa tu conteo: marca cada elemento con la herramienta para no repetir ni saltarte ninguno.', animo:'animo'};
+      return {ok:false, codigo:'general', mensaje:'Esa no es la medida. Usa las herramientas de conteo sobre el dibujo y vuelve a intentarlo.', animo:'animo'};
+    }
+    const {a,b,A,P} = ch;
+    if(ch.tipo === 'area'){
+      if(v === P) return {ok:false, codigo:'confusion_area_perimetro', mensaje:'Calculaste el contorno (perímetro). El área mide la superficie que cubre el rectángulo.', animo:'pensando'};
+      if(v === a+b) return {ok:false, codigo:'area_suma', mensaje:'Sumaste el largo y el ancho. Piensa en filas de cuadros: ¿qué operación cuenta filas iguales?', animo:'pensando'};
+    }
+    if(ch.tipo === 'per'){
+      if(v === A) return {ok:false, codigo:'confusion_perimetro_area', mensaje:'Calculaste la superficie (área). El perímetro es la longitud del contorno.', animo:'pensando'};
+      if(v === a+b) return {ok:false, codigo:'per_dos_lados', mensaje:'Sumaste solo dos lados. Un rectángulo tiene cuatro lados.', animo:'pensando'};
+    }
+    if(ch.tipo === 'ladoArea'){
+      if(v === A-a) return {ok:false, codigo:'resta_por_division', mensaje:'Restaste el largo del área. Las medidas del área se relacionan con una multiplicación, no con una suma.', animo:'pensando'};
+      if(v === A*a) return {ok:false, codigo:'multiplica_por_division', mensaje:'Ese número es demasiado grande para un lado. Busca el número que, multiplicado por el largo, da el área.', animo:'pensando'};
+      if(v === 2*(a+b)) return {ok:false, codigo:'confusion_area_perimetro', mensaje:'Ese número parece un perímetro. Aquí buscas la medida de un solo lado.', animo:'pensando'};
+    }
+    if(ch.tipo === 'ladoPer'){
+      if(v === a+b) return {ok:false, codigo:'semiperimetro', mensaje:'Encontraste largo + ancho juntos. Te falta un paso para quedarte solo con el ancho.', animo:'animo'};
+      if(v === P-a) return {ok:false, codigo:'lado_doble', mensaje:'Restaste el largo una sola vez, pero el rectángulo tiene dos largos y dos anchos.', animo:'pensando'};
+      if(v === 2*b) return {ok:false, codigo:'lado_doble', mensaje:'Tu resultado incluye los dos anchos juntos. Te falta repartirlo entre los dos lados.', animo:'animo'};
+      if(v === P/a) return {ok:false, codigo:'multiplica_por_division', mensaje:'El perímetro se forma sumando lados, no multiplicándolos.', animo:'pensando'};
+    }
+    if(Math.abs(v - ch.respuesta) <= 1) return {ok:false, codigo:'conteo', mensaje:'¡Casi! Revisa tu cálculo con calma.', animo:'animo'};
+    return {ok:false, codigo:'general', mensaje:'Esa no es la medida. Pide una pista si la necesitas.', animo:'animo'};
+  }
+  function hints(ch){
+    const H = {
+      '1-area':['El área es la cantidad de cuadros que cubre la figura. Cada cuadro vale 1 u².',
+        'Mira el contador de área mientras colocas piezas: las piezas grandes valen varios cuadros a la vez.',
+        'El cuadrado 2×2 vale 4 cuadros y cada barra vale 2. Combínalos sin encimarlos.'],
+      '1-rect':['Un rectángulo tiene cuatro esquinas rectas, sin huecos ni salientes.',
+        `Primero arma una fila de ${ch.w} cuadros.`, `Repite esa misma fila hasta tener ${ch.h} filas iguales, una debajo de otra.`],
+      '1-areaPer':['El área cuenta cuadros; el perímetro cuenta los lados del contorno.',
+        'Primero consigue el área exacta; luego mueve piezas sin agregar ni quitar cuadros.',
+        'Las figuras alargadas tienen más borde; las compactas, menos. Observa el contador de perímetro.'],
+      '2-area':['Activa “Contar cuadros” y toca cada cuadro de la figura: aparecerá un número en cada uno.',
+        'Cuenta fila por fila y anota cuántos cuadros tiene cada una.', 'Suma los cuadros de todas las filas. Si todas tienen lo mismo, puedes multiplicar.'],
+      '2-per':['El perímetro es el camino alrededor de la figura: se cuentan lados, no cuadros.',
+        'Activa “Recorrer borde” y toca cada lado exterior de la figura.', 'Empieza en una esquina y avanza sin saltar ningún tramo hasta volver al inicio.'],
+      '3-area':['El área de un rectángulo se obtiene con una multiplicación.',
+        `Imagina ${ch.b} filas con ${ch.a} cuadros de 1 cm² en cada una.`, 'Multiplica largo × ancho y expresa el resultado en cm².'],
+      '3-per':['El perímetro suma todos los lados del contorno.',
+        'Un rectángulo tiene cuatro lados: dos largos iguales y dos anchos iguales.', 'Suma largo + ancho y luego duplica el resultado.'],
+      '3-ladoArea':[`Conoces el área y el largo. Busca el número que multiplicado por ${ch.a} da ${ch.A}.`,
+        `Puedes recorrer la tabla del ${ch.a} hasta llegar a ${ch.A}.`, 'La operación inversa de la multiplicación es la división: área ÷ largo.'],
+      '3-ladoPer':['El perímetro incluye cada lado dos veces: largo + ancho + largo + ancho.',
+        'La mitad del perímetro equivale a largo + ancho.', `Calcula la mitad de ${ch.P} y quítale el largo.`]
+    };
+    return H[ch.nivel + '-' + ch.tipo] || [];
+  }
+  const EXITO = {
+    1: ch => ch.tipo === 'areaPer' ? `¡Lo lograste! Misma área, borde justo: ${ch.area} u² y ${ch.per} u.` :
+             ch.tipo === 'rect' ? `¡Rectángulo perfecto! ${ch.w} cuadros por ${ch.h} filas cubren ${ch.area} u².` : `¡Excelente! Tu figura cubre exactamente ${ch.area} u².`,
+    2: ch => ch.tipo === 'area' ? `¡Correcto! La figura cubre ${ch.area} cuadros, así que su área es ${ch.area} u².` : `¡Correcto! Recorriste ${ch.per} lados: el perímetro es ${ch.per} u.`,
+    3: ch => ({area:`¡Exacto! ${ch.a} × ${ch.b} = ${ch.A} cm².`, per:`¡Exacto! 2 × (${ch.a} + ${ch.b}) = ${ch.P} cm.`,
+      ladoArea:`¡Exacto! ${ch.A} ÷ ${ch.a} = ${ch.b} cm.`, ladoPer:`¡Exacto! ${ch.P} ÷ 2 − ${ch.a} = ${ch.b} cm.`})[ch.tipo]
+  };
+  /* Validación en tiempo real (nivel concreto) */
+  function live(ch, s){
+    if(s.overlap.length) return {aviso:'Ojo: hay bloques encimados. Un mismo espacio no puede contarse dos veces.', animo:'pensando', tono:'error'};
+    if(s.piezas > 1 && !s.conexa) return {aviso:'Hay piezas sueltas. Únelas por un lado completo.', animo:'pensando', tono:''};
+    if(ch && s.area === ch.area && s.conexa) return {aviso:'¡Ya tienes el área pedida! Revisa la forma y pulsa comprobar.', animo:'feliz', tono:'ok'};
+    return null;
+  }
+  return {evaluate, hints, live, EXITO, ETIQUETAS};
+})();
+
+/* --- Máquina de estados del simulador --- */
+const Engine = (() => {
+  const subs = []; const on = fn => subs.push(fn); const emit = (t,p) => subs.forEach(f => f(t,p));
+  let st = null, reto = null, estado = 'inicio', intentosReto = 0, pista = 0;
+  const estrellasDe = ac => ac >= 5 ? 3 : ac >= 3 ? 2 : 1;
+  function init(){ st = Store.load(); cargar(st.nivel); }
+  function cargar(n){
+    st.nivel = n; Store.save();
+    const p = st.progreso[n];
+    intentosReto = 0; pista = 0;
+    if(p.hechos >= RETOS){ estado = 'completado'; reto = null; emit('completado', snapshot()); return; }
+    reto = Levels.generate(n, p.hechos, st.semilla);
+    estado = 'jugando';
+    emit('reto', snapshot());
+  }
+  function snapshot(){ return {nivel:st.nivel, reto, estado, idx:st.progreso[st.nivel].hechos, progreso:st.progreso, desbloqueado:st.desbloqueado, pista, intentosReto}; }
+  function submit(input){
+    if(estado !== 'jugando' && estado !== 'reintento') return null;
+    const r = Feedback.evaluate(reto, input);
+    if(r.codigo === 'vacio'){ emit('aviso', r); return r; }
+    const p = st.progreso[st.nivel];
+    p.intentos++; intentosReto++;
+    if(r.ok){
+      const primer = intentosReto === 1;
+      if(primer) p.aciertos++;
+      p.hechos++;
+      estado = 'exito';
+      let desbloqueo = false;
+      if(p.hechos >= RETOS){
+        p.estrellas = Math.max(p.estrellas, estrellasDe(p.aciertos));
+        if(st.nivel < 3 && st.desbloqueado < st.nivel + 1){ st.desbloqueado = st.nivel + 1; desbloqueo = true; }
+      }
+      Store.save();
+      emit('exito', Object.assign(snapshot(), {mensaje:Feedback.EXITO[reto.nivel](reto), primer, desbloqueo, finNivel:p.hechos >= RETOS}));
+    } else {
+      st.errores[r.codigo] = (st.errores[r.codigo] || 0) + 1;
+      estado = 'reintento';
+      Store.save();
+      emit('error', Object.assign(snapshot(), r, {ofrecerPista: intentosReto >= 2 && pista < 3}));
+    }
+    return r;
+  }
+  function hint(){
+    if(!reto || estado === 'exito') return;
+    const lista = Feedback.hints(reto);
+    if(pista >= lista.length){ emit('pista', Object.assign(snapshot(), {texto:null})); return; }
+    pista++;
+    emit('pista', Object.assign(snapshot(), {texto:lista[pista-1], nivelPista:pista}));
+  }
+  function next(){
+    const p = st.progreso[st.nivel];
+    if(p.hechos >= RETOS){ emit('nivelCompleto', Object.assign(snapshot(), {estrellas:p.estrellas, aciertos:p.aciertos})); return; }
+    cargar(st.nivel);
+  }
+  function setLevel(n){ if(n > st.desbloqueado){ emit('bloqueado', {nivel:n}); return; } cargar(n); }
+  function replay(n){ const est = st.progreso[n].estrellas; st.progreso[n] = Object.assign(Store.nivelVacio(), {estrellas:est}); st.semilla++; cargar(n); }
+  function live(s){ return Feedback.live(reto, s); }
+  function reset(){ st = Store.reset(); cargar(1); }
+  return {on, init, submit, hint, next, setLevel, replay, live, reset, get state(){ return st; }, get reto(){ return reto; }, get estado(){ return estado; }};
+})();
+
+/* =========================================================================
+   CAPA 2 · INTERFAZ, EXPERIENCIA VISUAL Y GAMIFICACIÓN
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+const icons = () => { try{ if(window.lucide) window.lucide.createIcons(); }catch(e){} };
+
+/* --- Tablero en canvas (renderizado de los tres modos CPA) --- */
+const Board = (() => {
+  let cv, ctx, cell = 48, view = {modo:1};
+  function init(canvas){ cv = canvas; ctx = cv.getContext('2d');
+    const ro = new ResizeObserver(resize); ro.observe(cv.parentElement); resize(); }
+  function resize(){
+    const w = cv.parentElement.clientWidth || 600;
+    cell = Math.max(26, Math.floor(Math.min(w / COLS, 62)));
+    const W = cell*COLS, H = cell*ROWS, dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+  function cellAt(cx, cy){ const r = cv.getBoundingClientRect(); const px = cx - r.left, py = cy - r.top;
+    return {x:Math.floor(px/cell), y:Math.floor(py/cell), px, py, inside: px >= 0 && py >= 0 && px < r.width && py < r.height}; }
+  function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function grid(){
+    ctx.strokeStyle = '#efe3d6'; ctx.lineWidth = 1;
+    for(let i=1;i<COLS;i++){ ctx.beginPath(); ctx.moveTo(i*cell+.5,0); ctx.lineTo(i*cell+.5,ROWS*cell); ctx.stroke(); }
+    for(let j=1;j<ROWS;j++){ ctx.beginPath(); ctx.moveTo(0,j*cell+.5); ctx.lineTo(COLS*cell,j*cell+.5); ctx.stroke(); }
+    ctx.fillStyle = '#e6d5c3';
+    for(let i=1;i<COLS;i++) for(let j=1;j<ROWS;j++){ ctx.beginPath(); ctx.arc(i*cell,j*cell,1.6,0,7); ctx.fill(); }
+  }
+  function tile(x,y,color,borde,alpha){
+    const p = 3, X = x*cell+p, Y = y*cell+p, s = cell-2*p;
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = borde; rr(X,Y+3,s,s-3,8); ctx.fill();
+    ctx.fillStyle = color; rr(X,Y,s,s-4,8); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(X+5,Y+4,s-10,6,3); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  function hatch(x,y){
+    ctx.save(); ctx.beginPath(); ctx.rect(x*cell,y*cell,cell,cell); ctx.clip();
+    ctx.fillStyle = 'rgba(201,42,69,.28)'; ctx.fillRect(x*cell,y*cell,cell,cell);
+    ctx.strokeStyle = '#c92a45'; ctx.lineWidth = 3;
+    for(let k=-cell;k<cell*2;k+=10){ ctx.beginPath(); ctx.moveTo(x*cell+k,y*cell); ctx.lineTo(x*cell+k-cell,y*cell+cell); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = '#c92a45'; ctx.lineWidth = 3; ctx.strokeRect(x*cell+1.5,y*cell+1.5,cell-3,cell-3);
+  }
+  function edgeCoords(e){ const [t,x,y] = e.split(','); const X = +x*cell, Y = +y*cell; return t === 'h' ? [X,Y,X+cell,Y] : [X,Y,X,Y+cell]; }
+  function label(text,x,y,size,color){ ctx.font = `900 ${size}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(text,x,y); ctx.fillStyle = color; ctx.fillText(text,x,y); }
+  function labelBox(text,x,y,size,color){ ctx.font = `900 ${size}px Nunito, system-ui, sans-serif`; const w = ctx.measureText(text).width + size*.8, h = size*1.5;
+    ctx.fillStyle = '#fffdf9'; rr(x-w/2, y-h/2, w, h, h/2); ctx.fill(); label(text,x,y,size,color); }
+  function draw(){
+    if(!ctx) return;
+    const W = cell*COLS, H = cell*ROWS;
+    ctx.clearRect(0,0,W,H);
+    if(view.modo === 1) drawConcreto(); else if(view.modo === 2) drawPictorico(); else drawAbstracto();
+  }
+  function drawConcreto(){
+    grid();
+    const {piezas = [], overlap = [], preview = null, exito = false} = view;
+    piezas.forEach(p => { const P = PIEZAS[p.tipo]; Geo.pieceCells(p).forEach(([x,y]) => tile(x,y,P.color,P.borde)); });
+    overlap.forEach(k => { const [x,y] = Geo.parse(k); hatch(x,y); });
+    if(preview){
+      const P = PIEZAS[preview.tipo];
+      ctx.setLineDash([6,5]); ctx.lineWidth = 3; ctx.strokeStyle = preview.choque ? '#c92a45' : '#0f8a7e';
+      ctx.fillStyle = preview.choque ? 'rgba(201,42,69,.12)' : 'rgba(15,138,126,.14)';
+      rr(preview.x*cell+2, preview.y*cell+2, P.w*cell-4, P.h*cell-4, 10); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if(exito && view.cells){ ctx.strokeStyle = '#0f8a7e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      Geo.boundaryEdges(view.cells).forEach(e => { const [a,b,c,d] = edgeCoords(e); ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke(); }); }
+  }
+  function drawPictorico(){
+    grid();
+    const {cells, marcasC = [], marcasB = []} = view;
+    if(!cells) return;
+    cells.forEach(k => { const [x,y] = Geo.parse(k); ctx.fillStyle = '#e1edfb'; ctx.fillRect(x*cell,y*cell,cell,cell);
+      ctx.strokeStyle = '#bcd5f3'; ctx.lineWidth = 1; ctx.strokeRect(x*cell+.5,y*cell+.5,cell-1,cell-1); });
+    ctx.strokeStyle = '#2f6fc0'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    Geo.boundaryEdges(cells).forEach(e => { const [a,b,c,d] = edgeCoords(e); ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke(); });
+    marcasC.forEach((k,i) => { const [x,y] = Geo.parse(k); ctx.fillStyle = 'rgba(255,193,69,.55)'; rr(x*cell+4,y*cell+4,cell-8,cell-8,8); ctx.fill();
+      label(String(i+1), x*cell+cell/2, y*cell+cell/2+1, Math.round(cell*.42), '#7a4b00'); });
+    marcasB.forEach((e,i) => { const [a,b,c,d] = edgeCoords(e); ctx.strokeStyle = '#d9480f'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke();
+      const mx = (a+c)/2, my = (b+d)/2; ctx.fillStyle = '#d9480f'; ctx.beginPath(); ctx.arc(mx,my,cell*.22,0,7); ctx.fill();
+      ctx.font = `900 ${Math.round(cell*.26)}px Nunito, system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i+1),mx,my+1); });
+  }
+  function drawAbstracto(){
+    const W = cell*COLS, H = cell*ROWS, ch = view.reto; if(!ch) return;
+    ctx.fillStyle = '#fffdf9'; ctx.fillRect(0,0,W,H);
+    const maxW = W*0.62, maxH = H*0.58, k = Math.min(maxW/ch.a, maxH/ch.b);
+    const w = ch.a*k, h = ch.b*k, x = (W-w)/2, y = (H-h)/2 + cell*0.1;
+    ctx.fillStyle = '#d8f3ef'; ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle = '#0f8a7e'; ctx.lineWidth = 4; ctx.strokeRect(x,y,w,h);
+    const q = Math.min(16, k*.6); ctx.lineWidth = 2;
+    [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([cx,cy,sx,sy]) => { ctx.beginPath(); ctx.moveTo(cx+sx*q,cy); ctx.lineTo(cx+sx*q,cy+sy*q); ctx.lineTo(cx,cy+sy*q); ctx.stroke(); });
+    const fs = Math.max(15, Math.round(cell*.42));
+    const largo = ch.a + ' cm';
+    const ancho = (ch.tipo === 'ladoArea' || ch.tipo === 'ladoPer') ? '? cm' : ch.b + ' cm';
+    ctx.strokeStyle = '#6f5f56'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y-cell*.45); ctx.lineTo(x+w, y-cell*.45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x-cell*.45, y); ctx.lineTo(x-cell*.45, y+h); ctx.stroke();
+    labelBox('Largo: ' + largo, x+w/2, y-cell*.45, fs, '#3b2f2a');
+    ctx.save(); ctx.translate(x-cell*.45, y+h/2); ctx.rotate(-Math.PI/2); labelBox('Ancho: ' + ancho, 0, 0, fs, (ancho[0] === '?') ? '#d9480f' : '#3b2f2a'); ctx.restore();
+    if(ch.tipo === 'ladoArea') label('Área = ' + ch.A + ' cm²', x+w/2, y+h/2, fs, '#0a5f57');
+    else if(ch.tipo === 'ladoPer') label('Perímetro = ' + ch.P + ' cm', x+w/2, y+h/2, fs, '#0a5f57');
+    else label(ch.tipo === 'area' ? 'Área = ?' : 'Perímetro = ?', x+w/2, y+h/2, fs, '#0a5f57');
+  }
+  function set(v){ view = v; draw(); }
+  function patch(v){ Object.assign(view, v); draw(); }
+  return {init, set, patch, cellAt, get cell(){ return cell; }};
+})();
+
+/* --- Efectos visuales: confeti y animaciones de estado --- */
+const FX = (() => {
+  const cv = $('confetti'), ctx = cv.getContext('2d'); let parts = [], raf = null;
+  function confetti(n){
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cv.width = innerWidth; cv.height = innerHeight;
+    const colors = ['#ff7a45','#ffc145','#4cc3b5','#7fb2ec','#ff6b81'];
+    for(let i=0;i<(n||110);i++) parts.push({x:innerWidth/2 + (Math.random()-.5)*200, y:innerHeight*0.35, vx:(Math.random()-.5)*14, vy:-Math.random()*13-4,
+      s:6+Math.random()*7, r:Math.random()*6, vr:(Math.random()-.5)*.4, c:colors[i%colors.length], life:90+Math.random()*40});
+    if(!raf) loop();
+  }
+  function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p => { p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, Math.min(1, p.life/30)); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); });
+    parts = parts.filter(p => p.life > 0 && p.y < cv.height + 40);
+    raf = parts.length ? requestAnimationFrame(loop) : (ctx.clearRect(0,0,cv.width,cv.height), null);
+  }
+  function replay(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  return {confetti, replay};
+})();
+
+/* --- Personaje guía --- */
+const Guia = (() => {
+  const BOCAS = {feliz:'M44 75 Q60 94 76 75', animo:'M47 77 Q60 87 73 77', pensando:'M50 80 Q60 77 70 81', triste:'M48 84 Q60 74 72 84', sorpresa:'M55 80 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0'};
+  function say(texto, animo, tono){
+    const b = $('bubble'), m = $('mascota');
+    $('bubbleText').textContent = texto;
+    b.classList.remove('error','ok'); if(tono) b.classList.add(tono);
+    FX.replay(b, 'talk');
+    m.classList.remove('pensando','triste'); if(animo === 'pensando' || animo === 'triste') m.classList.add(animo);
+    $('boca').setAttribute('d', BOCAS[animo] || BOCAS.feliz);
+    FX.replay(m, 'bounce');
+  }
+  return {say};
+})();
+
+/* --- Controlador de interfaz --- */
+const UI = (() => {
+  let accionSiguiente = null, snap = null, piezas = [], historial = [], marcasC = [], marcasB = [], herramienta = 'celdas', drag = null, preview = null, ultimoAviso = '';
+  const stage = $('stage');
+
+  function init(){
+    Board.init($('board'));
+    $('board').addEventListener('pointerdown', onBoardDown);
+    $('btnCheck').addEventListener('click', comprobar);
+    $('btnHint').addEventListener('click', () => Engine.hint());
+    $('btnNext').addEventListener('click', () => { if(accionSiguiente){ const f = accionSiguiente; accionSiguiente = null; f(); } else Engine.next(); });
+    $('respuesta').addEventListener('keydown', e => { if(e.key === 'Enter') comprobar(); });
+    $('btnDocente').addEventListener('click', abrirDocente);
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if(e.target === m) cerrar(m); }));
+    document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(cerrar); });
+    Engine.on(onEvent);
+    Engine.init();
+  }
+
+  /* Eventos del motor → actualización visual */
+  function onEvent(tipo, d){
+    if(tipo === 'reto'){ snap = d; montarReto(d); }
+    else if(tipo === 'completado'){ snap = d; montarCompletado(d); }
+    else if(tipo === 'aviso'){ Guia.say(d.mensaje, d.animo); }
+    else if(tipo === 'error'){
+      Guia.say(d.mensaje, d.animo, 'error');
+      FX.replay(stage, 'shake');
+      if(d.ofrecerPista){ FX.replay($('btnHint'), 'nudge'); setTimeout(() => Guia.say(d.mensaje + ' Si quieres, toca el botón de pista.', d.animo, 'error'), 10); }
+      progreso(d);
+    }
+    else if(tipo === 'exito'){
+      Guia.say(d.mensaje + (d.primer ? ' ¡Al primer intento!' : ''), 'feliz', 'ok');
+      FX.replay(stage, 'success'); FX.confetti(d.finNivel ? 180 : 90);
+      if(snap && snap.reto && snap.reto.nivel === 1) Board.patch({exito:true});
+      $('btnCheck').disabled = true; $('btnHint').disabled = true; $('respuesta').disabled = true;
+      $('btnNext').classList.remove('hidden');
+      $('btnNext').innerHTML = d.finNivel ? 'Ver resultado del nivel <i data-lucide="trophy"></i>' : 'Siguiente reto <i data-lucide="arrow-right"></i>';
+      icons(); $('btnNext').focus({preventScroll:true});
+      progreso(d, true); tabs(d);
+    }
+    else if(tipo === 'pista'){
+      if(!d.texto){ Guia.say('Ya viste todas las pistas. ¡Confío en ti! Revisa paso a paso.', 'animo'); return; }
+      const li = document.createElement('li'); li.innerHTML = '<i data-lucide="lightbulb"></i><span></span>'; li.querySelector('span').textContent = d.texto;
+      $('hintList').appendChild(li); icons();
+      $('hintCount').textContent = d.nivelPista + '/3';
+      Guia.say('Aquí va una pista: ' + d.texto, 'pensando');
+    }
+    else if(tipo === 'nivelCompleto'){ modalNivel(d); }
+    else if(tipo === 'bloqueado'){ Guia.say(`El nivel ${d.nivel} se desbloquea al completar el anterior.`, 'pensando'); }
+  }
+
+  function tabs(d){
+    const nav = $('tabs'); nav.innerHTML = '';
+    [1,2,3].forEach(n => { const M = Levels.META[n], locked = n > d.desbloqueado;
+      const b = document.createElement('button'); b.className = 'tab' + (n === d.nivel ? ' active' : ''); b.disabled = locked;
+      b.setAttribute('aria-pressed', n === d.nivel ? 'true' : 'false');
+      b.innerHTML = `<i data-lucide="${locked ? 'lock' : M.icono}"></i><span>${M.nombre}</span>`;
+      b.title = locked ? 'Completa el nivel anterior para desbloquear' : M.lema;
+      b.addEventListener('click', () => { if(n !== snap.nivel) Engine.setLevel(n); });
+      nav.appendChild(b); });
+    icons();
+  }
+
+  function progreso(d, exito){
+    const p = d.progreso[d.nivel], hechos = p.hechos;
+    const pct = Math.round(hechos / RETOS * 100);
+    $('barFill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct); $('progPct').textContent = pct + ' %';
+    $('progTitulo').textContent = hechos >= RETOS ? `Nivel ${d.nivel} completado` : `Nivel ${d.nivel}: reto ${hechos + (exito ? 0 : 1)} de ${RETOS}`;
+    const dots = $('dots'); dots.innerHTML = '';
+    for(let i=0;i<RETOS;i++){ const s = document.createElement('span'); s.className = 'dot' + (i < hechos ? ' done' : '') + (i === hechos && !exito && hechos < RETOS ? ' now' : ''); dots.appendChild(s); }
+    $('aciertos').textContent = p.aciertos + '/' + p.hechos;
+    const tot = [1,2,3].reduce((s,n) => s + (d.progreso[n].estrellas || 0), 0);
+    $('estrellasTot').textContent = tot + '/9';
+  }
+
+  function resetPanel(){
+    $('hintList').innerHTML = ''; $('hintCount').textContent = '0/3';
+    $('btnCheck').disabled = false; $('btnHint').disabled = false; $('respuesta').disabled = false; $('respuesta').value = '';
+    $('btnNext').classList.add('hidden'); $('actions').classList.remove('hidden');
+  }
+
+  function montarReto(d){
+    const ch = d.reto, M = Levels.META[d.nivel];
+    tabs(d); progreso(d); resetPanel();
+    $('taskTag').innerHTML = `<i data-lucide="${M.icono}"></i>Nivel ${d.nivel}: ${M.nombre.toLowerCase()} · ${M.lema.toLowerCase()}`;
+    $('taskText').textContent = ch.texto;
+    $('answerBox').classList.toggle('hidden', ch.nivel === 1);
+    if(ch.unidad) $('unidad').textContent = ch.unidad;
+    piezas = []; historial = []; marcasC = []; marcasB = []; preview = null; ultimoAviso = '';
+    if(ch.nivel === 1){ montarConcreto(); Guia.say(d.idx === 0 ? '¡Hola! Soy Cubi. Arrastra bloques a la cuadrícula; se acomodan solos en su lugar.' : '¡Nuevo reto! Lee bien lo que se pide antes de construir.', 'feliz'); }
+    if(ch.nivel === 2){ herramienta = 'celdas'; montarPictorico(); Guia.say(ch.tipo === 'area' ? 'Ahora la figura ya está dibujada. Toca los cuadros para contarlos.' : 'Para el perímetro, recorre el borde: toca cada lado exterior.', 'feliz'); }
+    if(ch.nivel === 3){ montarAbstracto(); Guia.say('Sin cuadrícula: ahora piensa con los números y las medidas.', 'pensando'); setTimeout(() => $('respuesta').focus({preventScroll:true}), 50); }
+    FX.replay(stage, 'enter');
+    icons();
+  }
+
+  function montarCompletado(d){
+    tabs(d); progreso(d); resetPanel();
+    const M = Levels.META[d.nivel], p = d.progreso[d.nivel];
+    $('taskTag').innerHTML = `<i data-lucide="trophy"></i>Nivel ${d.nivel}: ${M.nombre.toLowerCase()}`;
+    $('taskText').textContent = `Completaste este nivel con ${p.estrellas} ${p.estrellas === 1 ? 'estrella' : 'estrellas'}. Puedes repetirlo con retos nuevos o continuar.`;
+    $('answerBox').classList.add('hidden'); $('actions').classList.add('hidden');
+    const nb = $('btnNext'); nb.classList.remove('hidden');
+    nb.innerHTML = d.nivel < 3 ? `Ir al nivel ${d.nivel+1} <i data-lucide="arrow-right"></i>` : 'Repetir nivel <i data-lucide="rotate-ccw"></i>';
+    accionSiguiente = () => { if(d.nivel < 3) Engine.setLevel(d.nivel+1); else Engine.replay(3); };
+    const tray = $('tray'); tray.innerHTML = ''; tray.classList.remove('hidden');
+    const rb = document.createElement('button'); rb.className = 'btn btn-soft'; rb.innerHTML = '<i data-lucide="rotate-ccw"></i>Repetir este nivel con retos nuevos';
+    rb.addEventListener('click', () => { accionSiguiente = null; Engine.replay(d.nivel); }); tray.appendChild(rb);
+    $('live').innerHTML = ''; $('tools').innerHTML = '';
+    Board.set({modo:1, piezas:[], overlap:[]});
+    Guia.say('¡Este nivel ya está superado! ¿Lo repetimos o seguimos?', 'feliz', 'ok');
+    icons();
+  }
+
+  /* ---------- Nivel 1: concreto (arrastrar y soltar con ajuste a cuadrícula) ---------- */
+  function montarConcreto(){
+    accionSiguiente = null;
+    const tray = $('tray'); tray.classList.remove('hidden');
+    tray.innerHTML = '<div class="tray-title"><i data-lucide="package-open"></i>Bandeja de bloques: arrastra o toca para colocar</div>';
+    Object.entries(PIEZAS).forEach(([tipo,P]) => {
+      const b = document.createElement('button'); b.className = 'piece-btn'; b.type = 'button'; b.setAttribute('aria-label', 'Agregar ' + P.nombre.toLowerCase());
+      let mini = `<span class="mini" style="grid-template-columns:repeat(${P.w},18px)">`; for(let i=0;i<P.w*P.h;i++) mini += `<i style="background:${P.color};box-shadow:inset 0 -3px 0 ${P.borde}"></i>`;
+      b.innerHTML = mini + `</span><small>${P.nombre}</small>`;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); iniciarArrastre(e, tipo, 'bandeja', {dx:0,dy:0}); });
+      b.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); autoColocar(tipo); } });
+      tray.appendChild(b);
+    });
+    const leg = document.createElement('div'); leg.className = 'legend'; leg.innerHTML = '<i data-lucide="info"></i>Para quitar una pieza, arrástrala fuera del tablero.'; tray.appendChild(leg);
+    $('tools').innerHTML = '';
+    toolBtn('undo-2','Deshacer', () => { if(historial.length){ piezas = historial.pop(); cambio(); } });
+    toolBtn('trash-2','Limpiar', () => { if(piezas.length){ historial.push(piezas.slice()); piezas = []; cambio(); } });
+    cambio();
+  }
+  function toolBtn(icono, texto, fn, activo){
+    const b = document.createElement('button'); b.className = 'tool' + (activo ? ' on' : ''); b.type = 'button';
+    b.innerHTML = `<i data-lucide="${icono}"></i>${texto}`; b.addEventListener('click', fn); $('tools').appendChild(b); return b;
+  }
+  function cambio(){
+    const s = Geo.analyzePieces(piezas);
+    Board.set({modo:1, piezas, overlap:s.overlap, preview, cells:s.cells, exito:false});
+    const live = $('live');
+    live.innerHTML = `<span class="chip area" id="chipA"><i data-lucide="square"></i>Área: ${s.area} u²</span>` +
+      `<span class="chip per" id="chipP"><i data-lucide="ruler"></i>Perímetro: ${s.perimetro} u</span>` +
+      (s.overlap.length ? `<span class="chip warn"><i data-lucide="alert-triangle"></i>Bloques encimados</span>` : '');
+    icons();
+    const a = Engine.live(s);
+    if(a && a.aviso !== ultimoAviso && Engine.estado !== 'exito'){ Guia.say(a.aviso, a.animo, a.tono); }
+    ultimoAviso = a ? a.aviso : '';
+  }
+  function ocupadas(){ const o = new Set(); piezas.forEach(p => Geo.pieceCells(p).forEach(([x,y]) => o.add(Geo.key(x,y)))); return o; }
+  function choca(tipo,x,y){ const o = ocupadas(); return Geo.pieceCells({tipo,x,y}).some(([a,b]) => o.has(Geo.key(a,b))); }
+  function autoColocar(tipo){
+    if(Engine.estado === 'exito') return;
+    const P = PIEZAS[tipo], o = ocupadas(), cand = [];
+    for(let y=0;y<=ROWS-P.h;y++) for(let x=0;x<=COLS-P.w;x++){
+      if(choca(tipo,x,y)) continue;
+      const toca = !o.size || Geo.pieceCells({tipo,x,y}).some(([a,b]) => [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => o.has(Geo.key(a+dx,b+dy))));
+      if(toca) cand.push({x,y, d:Math.abs(x+P.w/2-COLS/2) + Math.abs(y+P.h/2-ROWS/2)});
+    }
+    if(!cand.length){ Guia.say('No queda espacio libre junto a tu figura para esa pieza.', 'pensando'); return; }
+    cand.sort((a,b) => a.y - b.y || a.x - b.x);
+    const elegido = o.size ? cand[0] : cand.sort((a,b) => a.d - b.d)[0];
+    historial.push(piezas.slice()); piezas = piezas.concat({tipo, x:elegido.x, y:elegido.y}); cambio();
+  }
+  function iniciarArrastre(e, tipo, origen, grab, original){
+    if(Engine.estado === 'exito'){ if(original) piezas.push(original); return; }
+    const P = PIEZAS[tipo], cs = Board.cell, g = $('ghost');
+    g.style.gridTemplateColumns = `repeat(${P.w}, ${cs-6}px)`; g.style.gap = '6px';
+    g.innerHTML = Array(P.w*P.h).fill(`<i style="height:${cs-6}px;background:${P.color};box-shadow:inset 0 -4px 0 ${P.borde}"></i>`).join('');
+    g.classList.add('on');
+    drag = {tipo, origen, grab, sx:e.clientX, sy:e.clientY, movido:false, original};
+    moverFantasma(e);
+    window.addEventListener('pointermove', alMover);
+    window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('pointercancel', alSoltar);
+  }
+  function moverFantasma(e){ const cs = Board.cell, g = $('ghost');
+    g.style.transform = `translate(${e.clientX - (drag.grab.dx+.5)*cs + 3}px, ${e.clientY - (drag.grab.dy+.5)*cs + 3}px)`; }
+  function alMover(e){
+    if(!drag) return;
+    if(Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy) > 6) drag.movido = true;
+    moverFantasma(e);
+    const c = Board.cellAt(e.clientX, e.clientY), x = c.x - drag.grab.dx, y = c.y - drag.grab.dy;
+    preview = (c.inside && Geo.fits(drag.tipo,x,y)) ? {tipo:drag.tipo, x, y, choque:choca(drag.tipo,x,y)} : null;
+    Board.patch({preview});
+  }
+  function alSoltar(){
+    window.removeEventListener('pointermove', alMover); window.removeEventListener('pointerup', alSoltar); window.removeEventListener('pointercancel', alSoltar);
+    $('ghost').classList.remove('on');
+    if(!drag) return;
+    const d = drag; drag = null;
+    if(!d.movido){
+      if(d.origen === 'bandeja'){ preview = null; autoColocar(d.tipo); return; }
+      historial.pop(); piezas.push(d.original); preview = null; cambio(); return;
+    }
+    if(preview){
+      if(d.origen === 'bandeja') historial.push(piezas.slice());
+      piezas = piezas.concat({tipo:d.tipo, x:preview.x, y:preview.y});
+    } else if(d.origen === 'tablero'){ Guia.say('Pieza retirada del tablero.', 'animo'); }
+    preview = null; cambio();
+  }
+
+  /* ---------- Pointer sobre el tablero (niveles 1 y 2) ---------- */
+  function onBoardDown(e){
+    const ch = snap && snap.reto; if(!ch) return;
+    const c = Board.cellAt(e.clientX, e.clientY);
+    if(ch.nivel === 1){
+      for(let i=piezas.length-1;i>=0;i--){ const p = piezas[i], P = PIEZAS[p.tipo];
+        if(c.x >= p.x && c.x < p.x+P.w && c.y >= p.y && c.y < p.y+P.h){
+          e.preventDefault();
+          if(Engine.estado === 'exito') return;
+          historial.push(piezas.slice());
+          const original = piezas[i]; piezas = piezas.filter((_,j) => j !== i);
+          Board.patch({piezas, overlap:Geo.analyzePieces(piezas).overlap});
+          iniciarArrastre(e, p.tipo, 'tablero', {dx:c.x-p.x, dy:c.y-p.y}, original);
+          return;
+        } }
+    }
+    if(ch.nivel === 2 && Engine.estado !== 'exito'){
+      e.preventDefault();
+      if(herramienta === 'celdas'){
+        const k = Geo.key(c.x,c.y); if(!ch.cells.has(k)) return;
+        marcasC = marcasC.includes(k) ? marcasC.filter(m => m !== k) : marcasC.concat(k);
+      } else {
+        const cs = Board.cell; let mejor = null, dmin = cs*0.38;
+        Geo.boundaryEdges(ch.cells).forEach(ed => { const [t,x,y] = ed.split(','); const X = +x*cs, Y = +y*cs;
+          const [ax,ay,bx,by] = t === 'h' ? [X,Y,X+cs,Y] : [X,Y,X,Y+cs];
+          const px = Math.max(Math.min(c.px, Math.max(ax,bx)), Math.min(ax,bx)), py = Math.max(Math.min(c.py, Math.max(ay,by)), Math.min(ay,by));
+          const dd = Math.hypot(c.px-px, c.py-py); if(dd < dmin){ dmin = dd; mejor = ed; } });
+        if(!mejor) return;
+        marcasB = marcasB.includes(mejor) ? marcasB.filter(m => m !== mejor) : marcasB.concat(mejor);
+      }
+      Board.patch({marcasC, marcasB});
+    }
+  }
+
+  /* ---------- Nivel 2: pictórico (conteo sobre el dibujo) ---------- */
+  function montarPictorico(){
+    const ch = snap.reto; accionSiguiente = null;
+    $('tray').classList.add('hidden');
+    pintarHerramientas();
+    $('live').innerHTML = `<span class="chip"><i data-lucide="${ch.tipo === 'area' ? 'square' : 'ruler'}"></i>Se pide: ${ch.tipo === 'area' ? 'área' : 'perímetro'}</span>`;
+    Board.set({modo:2, cells:ch.cells, marcasC, marcasB});
+  }
+  function pintarHerramientas(){
+    $('tools').innerHTML = '';
+    toolBtn('hash','Contar cuadros', () => { herramienta = 'celdas'; pintarHerramientas(); Guia.say('Toca cada cuadro de adentro: se numerará.', 'feliz'); }, herramienta === 'celdas');
+    toolBtn('route','Recorrer borde', () => { herramienta = 'bordes'; pintarHerramientas(); Guia.say('Toca cada lado del contorno, uno por uno.', 'feliz'); }, herramienta === 'bordes');
+    toolBtn('eraser','Borrar marcas', () => { marcasC = []; marcasB = []; Board.patch({marcasC, marcasB}); });
+    icons();
+  }
+
+  /* ---------- Nivel 3: abstracto ---------- */
+  function montarAbstracto(){
+    const ch = snap.reto; accionSiguiente = null;
+    $('tray').classList.add('hidden'); $('tools').innerHTML = '';
+    const datos = {area:[`Largo: ${ch.a} cm`,`Ancho: ${ch.b} cm`], per:[`Largo: ${ch.a} cm`,`Ancho: ${ch.b} cm`],
+      ladoArea:[`Área: ${ch.A} cm²`,`Largo: ${ch.a} cm`], ladoPer:[`Perímetro: ${ch.P} cm`,`Largo: ${ch.a} cm`]}[ch.tipo];
+    $('live').innerHTML = datos.map(t => `<span class="chip"><i data-lucide="tag"></i>${t}</span>`).join('');
+    Board.set({modo:3, reto:ch});
+  }
+
+  function comprobar(){
+    const ch = snap && snap.reto; if(!ch) return;
+    if(ch.nivel === 1) Engine.submit(Geo.analyzePieces(piezas));
+    else Engine.submit($('respuesta').value.trim());
+  }
+
+  /* ---------- Modales ---------- */
+  function abrir(m){ m.classList.add('open'); icons(); const f = m.querySelector('button'); if(f) f.focus({preventScroll:true}); }
+  function cerrar(m){ m.classList.remove('open'); }
+  function modalNivel(d){
+    const n = d.nivel, est = d.estrellas, box = $('modalBox');
+    let stars = ''; for(let i=0;i<3;i++) stars += `<span style="animation-delay:${.15*i+.2}s"><i data-lucide="star" class="${i < est ? 'lit' : ''}"></i></span>`;
+    const titulo = n < 3 ? `¡Nivel ${Levels.META[n].nombre.toLowerCase()} superado!` : '¡Completaste el recorrido CPA!';
+    const texto = n < 3 ? `Lograste ${d.aciertos} de ${RETOS} retos al primer intento. Se desbloqueó el nivel ${Levels.META[n+1].nombre.toLowerCase()}.`
+                        : `Pasaste de los bloques al dibujo y del dibujo a la fórmula. Aciertos al primer intento en este nivel: ${d.aciertos} de ${RETOS}.`;
+    box.innerHTML = `<div class="trophy"><i data-lucide="${n < 3 ? 'unlock' : 'trophy'}"></i></div><h2 id="modalTitle">${titulo}</h2><div class="stars">${stars}</div><p>${texto}</p>
+      <div class="modal-actions">${n < 3 ? `<button class="btn btn-primary" id="mGo">Ir al nivel ${n+1} <i data-lucide="arrow-right"></i></button>` : ''}
+      <button class="btn btn-ghost" id="mRep"><i data-lucide="rotate-ccw"></i>Repetir nivel</button>
+      ${n === 3 ? '<button class="btn btn-primary" id="mDoc"><i data-lucide="bar-chart-3"></i>Ver resumen</button>' : ''}</div>`;
+    abrir($('modal'));
+    FX.confetti(200);
+    const go = $('mGo'); if(go) go.addEventListener('click', () => { cerrar($('modal')); Engine.setLevel(n+1); });
+    $('mRep').addEventListener('click', () => { cerrar($('modal')); Engine.replay(n); });
+    const doc = $('mDoc'); if(doc) doc.addEventListener('click', () => { cerrar($('modal')); Engine.setLevel(3); abrirDocente(); });
+    Guia.say(titulo, 'feliz', 'ok');
+  }
+  function abrirDocente(){
+    const st = Engine.state, box = $('docenteBox');
+    const filas = [1,2,3].map(n => { const p = st.progreso[n]; const prec = p.intentos ? Math.round(p.hechos / p.intentos * 100) : 0;
+      return `<tr><td><b>${Levels.META[n].nombre}</b>${n > st.desbloqueado ? ' <small>(bloqueado)</small>' : ''}</td><td>${p.hechos}/${RETOS}</td><td>${p.aciertos}</td><td>${p.intentos}</td><td>${prec} %</td><td>${'★'.repeat(p.estrellas)}${'☆'.repeat(3-p.estrellas)}</td></tr>`; }).join('');
+    const errs = Object.entries(st.errores).sort((a,b) => b[1]-a[1]);
+    const lista = errs.length ? errs.map(([k,v]) => `<div class="err-row"><span>${Feedback.ETIQUETAS[k] || k}</span><b>${v}</b></div>`).join('') : '<p>Aún no se registran errores. ¡Buen comienzo!</p>';
+    box.innerHTML = `<div class="modal-head"><h2 id="docTitle">Panel docente</h2><button class="close" id="dClose" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+      <p>Evidencia de desempeño guardada en este navegador. La precisión es retos logrados ÷ intentos.</p>
+      <div class="tabla-wrap"><table><thead><tr><th>Nivel</th><th>Retos</th><th>Primer intento</th><th>Intentos</th><th>Precisión</th><th>Estrellas</th></tr></thead><tbody>${filas}</tbody></table></div>
+      <h3 style="margin:0 0 6px">Errores frecuentes detectados</h3>${lista}
+      <div class="modal-actions" style="justify-content:flex-start"><button class="btn btn-ghost" id="dReset"><i data-lucide="rotate-ccw"></i>Reiniciar progreso</button></div>`;
+    abrir($('docente'));
+    $('dClose').addEventListener('click', () => cerrar($('docente')));
+    const rb = $('dReset'); let armado = false;
+    rb.addEventListener('click', () => {
+      if(!armado){ armado = true; rb.innerHTML = '<i data-lucide="alert-triangle"></i>Toca de nuevo para borrar todo'; rb.style.background = 'var(--berry-soft)'; rb.style.color = 'var(--berry)'; icons(); return; }
+      cerrar($('docente')); Engine.reset(); Guia.say('Progreso reiniciado. ¡Empecemos de nuevo con los bloques!', 'feliz');
+    });
+  }
+  return {init};
+})();
+
+window.addEventListener('DOMContentLoaded', () => { UI.init(); icons(); });
+</script>
+</body>
+</html>
